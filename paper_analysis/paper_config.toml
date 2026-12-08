@@ -1,0 +1,23 @@
+# Facts about the experiment that are NOT in the data files.
+# Anything left empty appears in the PDF as a red [placeholder]; make_paper.py lists what is missing.
+
+title = "Forced response of dry, half-filled and water-filled hollow spheres on an electrodynamic shaker: what a slow sample-and-hold sensor can and cannot show"
+
+authors = ["Karvee", "Anson"]   # full names (given name and surname) to be completed
+affiliation = ""
+corresponding_email = ""
+
+[apparatus]
+shaker = ""                  # make / model of the electrodynamic shaker
+amplifier = ""               # make / model of the power amplifier (source of the 1 A, 2 A, 4 A settings)
+sensor = ""                  # make / model / principle of the displacement sensor (what is its update rate?)
+mounting = ""                # how the sphere is fixed to the shaker, and whether the sensor views the sphere or the table
+excitation_direction = ""    # "vertical" or "horizontal"
+sphere_material = ""         # e.g. "PLA, fused-deposition printed"
+wall_thickness_mm = ""       # measured shell wall thickness; the analysis assumes the value in the notebook (WALL_MM)
+water_temperature_C = ""     # water temperature during the tests
+
+[protocol]
+# Set to true once the experimenters confirm that the three passes per condition
+# were run in the order 1 A, 2 A, 4 A. While false, the paper states it as an assumption.
+level_order_confirmed = false

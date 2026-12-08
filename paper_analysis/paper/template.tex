@@ -1,0 +1,566 @@
+<# Source of the manuscript. Edit prose here; numbers come from make_paper.py as F.<name>.
+   << x >> inserts a value, <% ... %> is control flow, P(section, key, hint) reads paper_config.toml. #>
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=25mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[section]{placeins}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={<< title >>}}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.8}
+\newcommand{\todo}[1]{\textcolor{red}{[#1]}}
+\newcommand{\fu}{f_{\mathrm{u}}}
+\newcommand{\Vb}{\bar V}
+\newcommand{\sinc}{\operatorname{sinc}}
+\graphicspath{{figures/}}
+
+\title{<< title >>}
+\author{<< P('', 'authors', 'authors') >>\\[2pt]
+\small << P('', 'affiliation', 'affiliation') >>\\
+\small Correspondence: << P('', 'corresponding_email', 'e-mail') >>}
+\date{\small Draft generated << generated >> by \texttt{make\_paper.py}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+Partially liquid-filled containers are used as passive vibration absorbers, and a hollow sphere is an attractive,
+orientation-independent geometry. We analyse a shaker experiment on << F.n_sizes >> 3D-printed hollow spheres (outer
+diameter << F.sizes >>~mm), each tested dry, half-filled and full of water at << F.f_min|n(0) >>--<< F.f_max|n(0) >>~Hz and
+three drive levels (<< F.n_rec >> recordings of one displacement-sensor channel). An audit of the measurement chain
+shows that the sensor is a sample-and-hold device updating at $\fu = << F.fu|n(2) >>$~Hz. The usable band ends near
+<< F.res_fmax|n(0) >>~Hz, and waveform-distortion measures computed on the 1~kHz acquisition stream, which an earlier
+analysis of these data read as energy dissipation, are instrument artefacts. The only reliable observable is the
+amplitude at the drive frequency, and it saturates with drive level. Half-filled and full spheres, recorded back to
+back, show no detectable difference (<< F.hf[2]|pct >> to << F.hf[0]|pct >> depending on the assumed sensor gain law, with
+intervals that include or touch zero). The dry-to-wet comparison cannot be interpreted: the two were recorded in
+different set-ups, the sensor gain is uncalibrated, and the estimated change runs from << F.wd_p0[0]|pct >> to
+<< F.wd_p2[1]|pct >> across plausible gain laws, while a control sphere holding << F.ctrl_mass_g|n(1) >>~g of water changes by
+<< (-F.ctrl_change[1])|n(1) >>--<< (-F.ctrl_change[0])|n(1) >>\,\% between sessions. Neither the size nor the sign of a water
+effect is established, and no damping can be derived: every drive frequency was at least << F.om_min|n(1) >> times the
+sloshing frequency. We specify the experiment that would measure it.
+\end{abstract}
+
+% ---------------------------------------------------------------------------
+\section{Introduction}
+
+A liquid with a free surface inside a moving container exerts a frequency-dependent force on the container walls. Near
+a sloshing resonance this force can oppose the motion of a host structure and dissipate energy, which is the operating
+principle of the tuned liquid damper \cite{fujino1992}. The underlying sloshing dynamics, including spherical tanks,
+are treated in \cite{abramson1966,dodge2000,ibrahim2005,faltinsen2009,budiansky1960}. A sphere has no preferred
+horizontal direction, and its sloshing frequencies depend only on the radius and the fill depth \cite{mciver1989}.
+
+The experiment analysed here asked whether adding water to a hollow sphere reduces its forced response on a shaker,
+and how the reduction depends on sphere size, fill level, frequency and drive level. An earlier exploratory analysis of
+the same recordings interpreted distortion of the measured waveform as the signature of energy dissipation by the
+water. On re-analysing the raw data we found that this distortion is produced by the sensor.
+
+This paper is therefore an audit, not a damping measurement. (i)~It characterises the measurement chain from the
+recordings themselves and identifies the one observable that survives it (Section~\ref{sec:sensor}). (ii)~It compares
+the fill states with uncertainties that reflect the design, in which each sphere was set up once per fill state
+(Sections~\ref{sec:confound} and~\ref{sec:water}). (iii)~It explains why the experiment, as run, could not have shown
+sloshing damping, and specifies one that could (Section~\ref{sec:discussion}).
+
+% ---------------------------------------------------------------------------
+\section{Experiment}
+
+\subsection{Apparatus}
+
+Hollow spheres of outer diameter $D = $ << F.sizes >>~mm were 3D-printed
+(<< P('apparatus', 'sphere_material', 'material and printing process') >>; wall thickness
+<< P('apparatus', 'wall_thickness_mm', 'measured wall thickness') >>~mm) and mounted
+(<< P('apparatus', 'mounting', 'how the sphere is fixed; what the sensor views') >>) on an electrodynamic shaker
+(<< P('apparatus', 'shaker', 'shaker make and model') >>) driven through a power amplifier
+(<< P('apparatus', 'amplifier', 'amplifier make and model') >>). The excitation was
+<< P('apparatus', 'excitation_direction', 'vertical or horizontal') >>. The motion was measured with a displacement
+sensor (<< P('apparatus', 'sensor', 'sensor make, model and measuring principle') >>) whose analogue output was digitised
+by a Measurement Computing USB-205 module (12-bit, $\pm10$~V, 4.88~mV per count) at << F.fs|n(0) >>~samples per second.
+Each recording lasts << F.dur_med|n(1) >>~s (median; range << F.dur_min|n(1) >>--<< F.dur_max|n(1) >>~s). No sensor
+calibration, drive current, force signal or reference accelerometer was recorded, so all amplitudes are in sensor
+volts.
+
+\subsection{Test matrix and protocol}
+
+Each sphere was tested empty (\emph{dry}), half-filled (\emph{half}) and completely filled (\emph{full}) with water
+(<< P('apparatus', 'water_temperature_C', 'water temperature') >>~$^\circ$C). For each sphere and fill, the operator stepped
+through five or six drive frequencies three times, once for each amplifier setting (1~A, 2~A and 4~A)
+(Table~\ref{tab:matrix}). The level of a recording is not stored in the files. It was reconstructed from the
+recording start times in the file headers: a new pass begins when a frequency already visited in the current pass
+recurs, and the three passes are
+<% if level_order_confirmed %>
+run in the order 1~A, 2~A, 4~A.
+<% else %>
+\emph{assumed} to have been run in the order 1~A, 2~A, 4~A \todo{confirm pass order with the experimenters}.
+<% endif %>
+The measured amplitude increases from each pass to the next in << F.mono_pct|n(0) >>\,\% of the << F.n_trip >>
+size--fill--frequency combinations with three usable passes.
+
+The measurements were made on << F.dates >>. There are << F.n_setups >> set-ups (one per sphere and fill state), and
+\emph{no condition was remounted and repeated}. The half and full recordings of a given sphere were made back to back
+(median << F.hf_gap_min|n(0) >>~min apart).
+<% if F.next_day_sizes %>
+The dry recordings were always made first, in a separate session: << F.same_day_gap_h[0]|n(0) >>--<< F.same_day_gap_h[1]|n(0) >>~h
+earlier for the << F.same_day_sizes >>~mm spheres, and on the previous day for the << F.next_day_sizes >>~mm spheres
+(Fig.~\ref{fig:timeline}).
+<% endif %>
+
+Of the << F.n_rec >> recordings, << F.n_used >> are used; the excluded and flagged recordings are listed in
+Table~\ref{tab:flagged}.
+
+\begin{table}[!htbp]
+\centering
+\caption{Test matrix. $R$ is the inner radius and $m_w$ the mass of water in the full sphere, both for an assumed wall
+thickness of << F.wall|n(1) >>~mm. The last column gives the number of usable recordings (dry / half / full).}
+\label{tab:matrix}
+\small
+\begin{tabular}{rrrlc}
+\toprule
+$D$ (mm) & $R$ (mm) & $m_w$ (g) & drive frequencies (Hz) & recordings \\
+\midrule
+<< tab_matrix >>
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ---------------------------------------------------------------------------
+\section{Methods}
+
+\subsection{Sample-and-hold model of the sensor}
+\label{sec:zoh}
+
+The recorded voltage is piecewise constant (Fig.~\ref{fig:sensor}a): the sensor delivers a new value at instants
+$t_k = \varphi + k/\fu$ and holds it in between,
+\begin{equation}
+  v(t) = x(t_k), \qquad t_k \le t < t_{k+1}.
+  \label{eq:zoh}
+\end{equation}
+For a sinusoidal input at frequency $f$, the held signal contains the line at $f$ attenuated by the zero-order-hold
+factor $|\sinc(f/\fu)|$, with $\sinc(u) = \sin(\pi u)/(\pi u)$, together with images at $k\fu \pm f$,
+$k = 1, 2, \ldots$ \cite{oppenheim2010}. Three consequences follow. The information content of a recording is that of a
+signal sampled at $\fu$, with Nyquist frequency $\fu/2$, regardless of the acquisition rate. Harmonic-distortion
+measures computed on the acquisition stream are dominated by the images. A drive at $f > \fu/2$ is aliased to $\fu - f$.
+
+We estimate $\fu$ for every recording as the value that maximises the summed spectral magnitude at the two first-order
+image positions $\fu \pm f$. The phase $\varphi$ of the update grid is obtained from the circular mean of the observed step
+instants modulo $1/\fu$, and the sensor samples $x_k$ are read at the centre of each hold interval.
+Equation~\eqref{eq:zoh} describes the sensor \emph{output}. Whether the sensor also averages its input over part of
+each cycle cannot be determined from these data. Such averaging would attenuate the response by a frequency-dependent
+factor that cancels in ratios taken at the same frequency but not in the shape of a frequency response.
+
+\subsection{Drive-frequency amplitude}
+
+Because the drive frequency $f$ is known, the response amplitude remains identifiable from the samples $x_k$ even close
+to and above $\fu/2$. We fit, by linear least squares,
+\begin{equation}
+  x_k = c_0 + c_1 (t_k - \bar t\,) + a \cos 2\pi f t_k + b \sin 2\pi f t_k + \varepsilon_k ,
+  \qquad A = \sqrt{a^2 + b^2},
+  \label{eq:fit}
+\end{equation}
+after discarding the first and last 0.5~s of each recording. The within-recording standard error of $A$ is obtained by
+a delete-one-block jackknife over five contiguous blocks, in the spirit of \cite{kunsch1989}. It measures the
+precision of one recording, not the reproducibility of a condition.
+
+Recordings are classified by $f/\fu$ as \emph{resolved} ($f < 0.42\,\fu$), \emph{near-Nyquist} ($0.42 \le f/\fu < 0.5$) or
+\emph{aliased} ($f > \fu/2$). Quantitative conclusions are drawn from the resolved band only. A recording is accepted
+only if the amplitude fitted at the nominal frequency is at least half of the largest amplitude fitted at any other
+frequency between 2~Hz and $\fu/2$.
+
+\subsection{Matched ratios and the unit of replication}
+
+Two fill states are compared by the ratio of their amplitudes at the same sphere size, drive frequency and level, for
+the three pairs half/full, half/dry and full/dry. We work with the logarithm of the ratio, $\ell$.
+
+The three levels at one size and frequency are combined by their unweighted mean, with a Student-$t$ interval on two
+degrees of freedom. Weighting by the within-recording errors is not appropriate, because the scatter between levels
+exceeds those errors by an order of magnitude (Birge ratio \cite{birge1932} of << F.birge['half/full']|n(0) >>--<< F.birge['full/dry']|n(0) >>).
+
+Each sphere was set up once per fill state, and all recordings of a set-up share its alignment. The independent unit
+is therefore the sphere, not the recording. Pooled effects are the mean over the << F.n_sizes >> spheres of the per-sphere
+mean of $\ell$, with a Student-$t$ interval on five degrees of freedom. These intervals describe the consistency of
+the observed difference among six spheres under one set-up history. They cannot reveal an error common to all spheres,
+such as the fact that every dry run preceded its wet run.
+
+\subsection{Unknown sensor gain}
+\label{sec:gain}
+
+The mean sensor voltage $\Vb$ of a recording shows where on its characteristic the sensor was operating. The gain
+(volts per millimetre) is uncalibrated and need not be the same at different $\Vb$. We bracket it with a power law,
+gain $\propto \Vb^{\,p}$, and compare $A/\Vb^{\,p}$ for three exponents: $p = 0$ (raw amplitudes); $p = 1$, exact if a
+change of set-up scales the whole sensor output by a common factor; and $p = 2$, exact for a sensor whose output is
+inversely proportional to distance. The last case is relevant because a 16.5~ms cycle with a stepwise analogue output
+is characteristic of low-cost infrared triangulation range sensors, which have that response. As a fourth estimate we
+use the smallest sphere as a control: its water mass is negligible, so its own change between sessions is subtracted
+from that of the other spheres.
+
+\subsection{Scales of the fluid problem}
+
+The first lateral sloshing frequency of a half-filled sphere of inner radius $R$ is
+$f_1 = (2\pi)^{-1}\sqrt{\lambda_1 g/R}$ with $\lambda_1 = 1.56$ \cite{mciver1989}. This mode is forced directly only by
+horizontal excitation. Under vertical excitation the free surface is excited parametrically, with a dominant response
+at half the drive frequency \cite{benjamin1954}. The Bond number $\mathit{Bo} = \rho g R^2/\sigma$ compares gravity with
+surface tension, and the Stokes layer thickness $\delta = \sqrt{2\nu/\omega}$ sets the scale of viscous wall
+dissipation (Table~\ref{tab:groups}). For the smallest sphere $\mathit{Bo} \approx << F.bo_min|n(0) >>$, so capillarity
+raises its sloshing frequency above the gravity-wave value given here.
+
+In the equivalent mechanical model of sloshing \cite{abramson1966,dodge2000}, the first mode acts on the container as a
+mass on a spring with damping ratio $\zeta$. The part of its reaction that is in phase with velocity, and hence
+dissipates energy, is proportional to
+\begin{equation}
+  d(\Omega) = \frac{2\zeta\Omega}{(1-\Omega^2)^2 + (2\zeta\Omega)^2}, \qquad \Omega = f/f_1 .
+  \label{eq:diss}
+\end{equation}
+At resonance $d = 1/(2\zeta)$, which is << F.diss_res|n(0) >> for an illustrative $\zeta = << F.zeta|n(2) >>$.
+
+\begin{table}[!htbp]
+\centering
+\caption{Scales of the fluid problem for water at 20~$^\circ$C and an assumed wall thickness of << F.wall|n(1) >>~mm:
+first lateral sloshing frequency $f_1$ of the half-filled sphere, range of $\Omega = f/f_1$ covered by the tests, Bond
+number, ratio of inner radius to Stokes layer thickness at 20~Hz ($\delta = << F.delta20|n(2) >>$~mm), and the dissipation
+factor of Eq.~\eqref{eq:diss} at the lowest $\Omega$ tested, for $\zeta = << F.zeta|n(2) >>$ (it is << F.diss_res|n(0) >> at
+resonance).}
+\label{tab:groups}
+\small
+\begin{tabular}{rrcrrr}
+\toprule
+$D$ (mm) & $f_1$ (Hz) & $\Omega$ & $\mathit{Bo}$ & $R/\delta$ & $d(\Omega_{\min})$ \\
+\midrule
+<< tab_groups >>
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ---------------------------------------------------------------------------
+\section{Results}
+
+\subsection{The sensor is a << F.fu|n(1) >>~Hz sample-and-hold}
+\label{sec:sensor}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{fig2_sensor}
+\caption{Characterisation of the measurement chain. (a)~Recorded 1~kHz stream (line) and reconstructed sensor samples
+(dots) for the 30~mm dry sphere at 20~Hz. (b)~Intervals between sensor updates in the same recording. (c)~Its amplitude
+spectrum, with the drive line (solid) and the image positions $\fu \pm f$ and $2\fu \pm f$ (dashed). (d)~Estimated update
+rate $\fu$ for all recordings. (e)~Ratio of the drive amplitude measured on the 1~kHz staircase to that at the
+reconstructed samples, compared with the zero-order-hold prediction $|\sinc(f/\fu)|$. (f)~Fraction of the variance of the
+reconstructed samples explained by a sinusoid at the drive frequency; the dashed line marks $\fu/2$.}
+\label{fig:sensor}
+\end{figure}
+
+The update rate is $\fu = << F.fu|n(2) >>$~Hz (median; interquartile range << F.fu_q25|n(2) >>--<< F.fu_q75|n(2) >>~Hz;
+Fig.~\ref{fig:sensor}d), corresponding to a hold time of << F.hold_ms|n(1) >>~ms and a Nyquist frequency of
+<< F.nyq|n(1) >>~Hz. Over all recordings it ranges from << F.fu_min|n(2) >> to << F.fu_max|n(2) >>~Hz. The low values occur
+after pauses: the << F.n_cold >> recordings that follow a break of more than 30~min have a median of << F.fu_cold|n(2) >>~Hz.
+This is the behaviour of a free-running clock that warms up, which places the hold in the sensor and not in the
+acquisition module, and it is why $\fu$ is estimated for each recording.
+
+The ratio of staircase to sample amplitude follows $|\sinc(f/\fu)|$ over the whole frequency range, down to
+<< F.zoh40|n(2) >> at 40~Hz (Fig.~\ref{fig:sensor}e), with a median absolute deviation of << (F.zoh_med * 1000)|n(1) >>$\times10^{-3}$
+and a largest deviation of << F.zoh_max|n(3) >> at << F.zoh_max_f|n(0) >>~Hz. Consequently << F.n_resolved >> recordings
+(<< F.res_fmin|n(0) >>--<< F.res_fmax|n(0) >>~Hz) are resolved, << F.n_near >> (30~Hz) lie at the Nyquist limit, where the sampled
+envelope beats at $|\fu - 60\,\mathrm{Hz}| = << F.beat30|n(2) >>$~Hz, and << F.n_alias >> (40~Hz) are aliased to
+$\fu - 40\,\mathrm{Hz} = << F.alias40|n(1) >>$~Hz.
+
+At the reconstructed samples the resolved-band response is almost purely sinusoidal: a single sinusoid at the drive
+frequency explains << (F.fund_med * 100)|n(1) >>\,\% of the variance (median; << (F.fund_q10 * 100)|n(0) >>\,\% at the 10th
+percentile; Fig.~\ref{fig:sensor}f). Where a second harmonic is resolvable ($f \le << F.h2_fmax|n(0) >>$~Hz) its amplitude is
+<< (F.h2_med * 100)|n(0) >>\,\% of the fundamental (median), and it is not larger with water
+(<< (F.h2_fill.half * 100)|n(0) >>\,\% half, << (F.h2_fill.full * 100)|n(0) >>\,\% full) than without
+(<< (F.h2_fill.dry * 100)|n(0) >>\,\% dry). No frequency content attributable to the water is resolvable, with a detection
+limit of a few per cent and a band limit of $\fu/2$.
+
+\FloatBarrier
+\subsection{Frequency response and saturation with drive level}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{fig3_frequency_response}
+\caption{Response amplitude at the drive frequency for each sphere, fill state and level. Filled symbols:
+resolved band. Open symbols on the grey background: 30~Hz (Nyquist limit) and 40~Hz (aliased), where the amplitude
+relies on the single-sinusoid model. Error bars (within-recording, 95\,\%) are smaller than the symbols.}
+\label{fig:response}
+\end{figure}
+
+Figure~\ref{fig:response} shows the response of every condition. The within-recording uncertainty of the amplitude is
+<< F.relse_med|n(1) >>\,\% (median). The reproducibility is much poorer: matched log ratios scatter between the three
+levels with a standard deviation of << F.level_sd['half/full']|n(0) >>\,\% for half/full and
+<< F.level_sd['full/dry']|n(0) >>--<< F.level_sd['half/dry']|n(0) >>\,\% for wet/dry (median over conditions). Because of the
+possible sensor averaging (Section~\ref{sec:zoh}), we do not interpret the shape of the curves above the resolved band.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.92\linewidth]{fig4_linearity}
+\caption{Dependence on drive level. (a)~Response relative to the 1~A pass in the resolved band, by fill state; the
+dashed line is proportionality. (b)~Ratio achieved by each doubling of the amplifier setting against the amplitude
+reached, all frequencies; the dashed line is a doubling of the response.}
+\label{fig:linearity}
+\end{figure}
+
+The response is not proportional to the amplifier setting (Fig.~\ref{fig:linearity}). Over << F.n_lin >> matched
+triplets in the resolved band, the 2~A response is << F.r2|n(2) >> times the 1~A response (median; interquartile range
+<< F.r2_q25|n(2) >>--<< F.r2_q75|n(2) >>) and the 4~A response << F.r4|n(2) >> times (<< F.r4_q25|n(2) >>--<< F.r4_q75|n(2) >>),
+instead of 2 and 4. The cause is saturation with amplitude: a doubling of the setting multiplies the response by
+<< F.step_small|n(2) >> when the amplitude reached stays below 100~mV, but only by << F.step_large|n(2) >> when it exceeds
+180~mV (Fig.~\ref{fig:linearity}b). At 30 and 40~Hz, where the amplitudes are small, the three passes are in the ratio
+1 : << F.r2_30|n(1) >> : << F.r4_30|n(1) >> and 1 : << F.r2_40|n(1) >> : << F.r4_40|n(1) >>, which supports the assumed pass order.
+<% if F.n_r4_above %>
+There are also << F.n_r4_above >> super-linear triplets, with ratios up to << F.r4_above_max|n(1) >>, all at
+<< F.r4_above_f >>~Hz for the << F.r4_above_sizes >>~mm spheres, which points to an amplitude-dependent mounting.
+<% endif %>
+
+The saturation is essentially the same for dry spheres (<< F.r4_dry|n(2) >>) and for spheres containing water
+(<< F.r4_wet|n(2) >>), so it belongs to the instrument chain and not to the fluid. It has two consequences. Fill states
+must be compared at equal level, and the 4~A pass lies in the saturated regime, where the response is insensitive
+to the payload. Results are therefore also given without the 4~A pass.
+
+\FloatBarrier
+\subsection{The sensor operating point confounds the dry--wet comparison}
+\label{sec:confound}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{fig5_dc_confound}
+\caption{Logarithm of the matched amplitude ratio against the difference in mean sensor voltage $\Delta\Vb$ between
+the two recordings, for the resolved band. Each point is one size--frequency--level combination; the line is a
+least-squares fit, drawn as a guide.}
+\label{fig:confound}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering
+\caption{Matched log amplitude ratio and operating-point difference $\Delta\Vb$ in the resolved band: number of pairs,
+mean $\Delta\Vb$, Spearman rank correlation over pairs ($\rho_{\mathrm{pairs}}$) and over the six per-sphere means
+($\rho_{\mathrm{spheres}}$, with its $p$-value), and the raw change of the control sphere (<< F.ctrl_size|size >>~mm).}
+\label{tab:confound}
+\small
+\begin{tabular}{lrrrrrr}
+\toprule
+comparison & pairs & mean $\Delta\Vb$ (V) & $\rho_{\mathrm{pairs}}$ & $\rho_{\mathrm{spheres}}$ & $p$ & control (\%) \\
+\midrule
+<< tab_confound >>
+\bottomrule
+\end{tabular}
+\end{table}
+
+The mean sensor voltage was << F.dc.dry|n(2) >>~V in the dry set-ups but << F.dc.half|n(2) >>~V and << F.dc.full|n(2) >>~V in the
+half and full set-ups. The wet/dry amplitude ratios follow this difference (Fig.~\ref{fig:confound},
+Table~\ref{tab:confound}). The pairs are not independent, so the relevant test is across the six spheres, where the
+rank correlation is << F.conf['half/dry'].rho_sizes|n(2) >> for half/dry ($p = $ << F.conf['half/dry'].p_sizes|sci >>) and
+<< F.conf['full/dry'].rho_sizes|n(2) >> for full/dry ($p = $ << F.conf['full/dry'].p_sizes|sci >>).
+
+The operating point is not stable within a set-up either. In << F.n_jumps >> recordings, of the << F.jump_sizes >>~mm spheres,
+$\Vb$ differs by more than 0.2~V (up to << F.jump_max|n(2) >>~V) from the median of the same sweep, which is several times
+the vibration amplitude. The sphere or the sensor moved during these sweeps.
+
+The smallest sphere provides a control. Its water content when full is << F.ctrl_mass_g|n(2) >>~g, which cannot
+appreciably load or damp a shaker table. Its raw response nevertheless changed by << F.ctrl_change[0]|pct >> (half/dry) and
+<< F.ctrl_change[1]|pct >> (full/dry) between the dry and wet sessions. This is the size of the set-up systematic, from a
+single realisation. The gain exponent that would cancel it is $p \approx << F.ctrl_p|n(1) >>$, between the cases
+considered in Section~\ref{sec:gain}.
+
+\FloatBarrier
+\subsection{Comparison of the fill states}
+\label{sec:water}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth]{fig6_water_effect}
+\caption{Matched ratios of $A/\Vb^{\,p}$ against drive frequency, for three assumed gain exponents $p$ (rows) and the
+three comparisons (columns). Filled symbols: resolved band, with 95\,\% Student-$t$ intervals over the three levels.
+Open symbols: 30 and 40~Hz.}
+\label{fig:water}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering
+\caption{Change of the drive-frequency response between fill states in the resolved band
+(<< F.res_fmin|n(0) >>--<< F.res_fmax|n(0) >>~Hz), in per cent: mean over spheres with 95\,\% Student-$t$ interval over spheres,
+for the estimators of Section~\ref{sec:gain}, using all three levels and using the 1~A and 2~A passes only.}
+\label{tab:headline}
+\small
+\begin{tabular}{llrlrl}
+\toprule
+ & & \multicolumn{2}{c}{all levels} & \multicolumn{2}{c}{1~A and 2~A only} \\
+comparison & estimator & effect & interval & effect & interval \\
+\midrule
+<< tab_headline >>
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{Mean change of the response (\%) by sphere in the resolved band, for gain exponents $p = 0, 1, 2$. $m_w$ is
+the water mass of the full sphere.}
+\label{tab:persize}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{rr@{\quad}rrr@{\quad}rrr@{\quad}rrr}
+\toprule
+ & & \multicolumn{3}{c}{half/full} & \multicolumn{3}{c}{half/dry} & \multicolumn{3}{c}{full/dry} \\
+$D$ (mm) & $m_w$ (g) & $p{=}0$ & $1$ & $2$ & $p{=}0$ & $1$ & $2$ & $p{=}0$ & $1$ & $2$ \\
+\midrule
+<< tab_per_size >>
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Half-filled versus full.} This is the cleanest comparison, because the two fill states were recorded
+minutes apart. No difference is detected: the pooled change is << F.head['half/full']['p=0']['all'].effect_pct|pct >>
+<< ci(F.head['half/full']['p=0']['all'].lo_pct, F.head['half/full']['p=0']['all'].hi_pct) >> for $p = 0$,
+<< F.head['half/full']['p=1']['all'].effect_pct|pct >>
+<< ci(F.head['half/full']['p=1']['all'].lo_pct, F.head['half/full']['p=1']['all'].hi_pct) >> for $p = 1$ and
+<< F.head['half/full']['p=2']['all'].effect_pct|pct >>
+<< ci(F.head['half/full']['p=2']['all'].lo_pct, F.head['half/full']['p=2']['all'].hi_pct) >> for $p = 2$
+(Table~\ref{tab:headline}). This is an average. Within a sphere the matched ratios scatter by
+<< F.hf_sd_min|n(0) >>\,\% (smallest scatter) to << F.hf_sd_max|n(0) >>\,\% (<< F.hf_sd_max_size|size >>~mm sphere), so differences of
+that order at individual frequencies cannot be excluded for the large spheres.
+
+\paragraph{Wet versus dry.} The estimate depends on the assumed gain law more than on anything else
+(Table~\ref{tab:headline}): << F.wd_p0[0]|pct >> and << F.wd_p0[1]|pct >> for $p = 0$, << F.wd_p1[0]|pct >> and
+<< F.wd_p1[1]|pct >> for $p = 1$, and << F.wd_p2[0]|pct >> and << F.wd_p2[1]|pct >> for $p = 2$. Relative to the control
+sphere it is << F.wd_ctrl[0]|pct >> and << F.wd_ctrl[1]|pct >>, with intervals that include zero. Without the saturated 4~A pass
+every estimate shifts upwards, by << F.wd_shift[0]|n(0) >> to << F.wd_shift[1]|n(0) >> percentage points. The change does not follow the water mass (Table~\ref{tab:persize}): for
+$p = 0$ it is largest for the intermediate spheres, not for the largest, whose water mass reaches << F.mw_max|n(0) >>~g.
+The raw ratio is below one for every sphere, but every dry run was also recorded before its wet run, in a different
+set-up, so a consistent sign does not separate water from set-up. \emph{Neither the size nor the sign of a water
+effect is established by these data.}
+
+\paragraph{Individual conditions.} Of the << F.n_cells >> wet/dry size--frequency combinations in the resolved band,
+<< F.n_cells_robust >> << 'has' if F.n_cells_robust == 1 else 'have' >> an interval that excludes unity for all three gain exponents.
+<% if F.wet_above_dry %>
+The raw wet response exceeds the dry one only for
+<% for s, f, detail in F.wet_above_dry %>
+<< 'and ' if loop.last and not loop.first else '' >>the << s|size >>~mm sphere at << f|n(0) >>~Hz
+(<< detail >>)<< '.' if loop.last else (',' if F.wet_above_dry|length > 2 else '') >>
+<% endfor %>
+It does so for the half-filled and the full sphere alike, so it is not a free-surface effect, and it is not
+replicated.
+<% endif %>
+
+% ---------------------------------------------------------------------------
+\FloatBarrier
+\section{Discussion}
+\label{sec:discussion}
+
+\paragraph{What the measurement chain permits.} The sample-and-hold sensor restricts the experiment to one observable,
+the amplitude at the drive frequency, in a band that ends near << F.res_fmax|n(0) >>~Hz. Harmonic generation, sub-harmonic
+response and waveform distortion cannot be tested above roughly $\fu/4$, and analyses of the 1~kHz stream that ignore
+the hold will report the images of Eq.~\eqref{eq:zoh} as physics. That is what happened in the earlier analysis of
+these recordings.
+
+\paragraph{Why the design cannot show sloshing damping.} Four independent reasons apply.
+\begin{enumerate}\setlength{\itemsep}{0pt}
+\item \emph{The drive band misses the resonance.} All drive frequencies are << F.om_min|n(1) >> to << F.om_max|n(0) >> times
+      $f_1$. The dissipation factor of Eq.~\eqref{eq:diss} is then at most << F.diss_max|n(3) >> (Table~\ref{tab:groups}),
+      against << F.diss_res|n(0) >> at resonance. Far above resonance the liquid acts as a slightly reduced added mass with
+      negligible dissipation. A tuned-liquid-damper effect requires $\Omega \approx 0.7$--$1.3$, about
+      << F.tune_lo|n(0) >>--<< F.tune_hi|n(0) >>~Hz for these spheres. A sphere small enough to slosh at the frequencies
+      tested would be dominated by surface tension.
+\item \emph{There is no host structure.} A liquid damper is assessed by the damping it adds to a lightly damped
+      structure tuned near $f_1$. Here the sphere sits on the shaker table, whose response is set by the shaker.
+\item \emph{The excitation direction is not recorded.} It decides whether the lateral mode is forced at all, and which
+      frequency ratio is the relevant one.
+\item \emph{No force or phase was measured.} The power absorbed by a payload is $P = \tfrac12\,\omega F X \sin\phi$, which
+      requires the force amplitude $F$ and its phase $\phi$ relative to the displacement $X$. No recording contains a
+      free decay either.
+\end{enumerate}
+
+\paragraph{What the fill-state comparison shows.} A full sphere in pure translation carries its water as a rigid mass
+and has no free surface (unless an air bubble remains), while a half-filled sphere has one. That the two respond alike on
+average means that no free-surface effect is visible at these frequencies, as expected from the first reason above. It
+does not bound the effect of the water mass, because the moving mass of the shaker and the masses of the spheres are
+unknown. The wet/dry differences are of the size of the set-up systematic shown by the control sphere, and we offer no
+physical interpretation of them.
+
+\paragraph{The experiment that would measure it.}
+\begin{enumerate}\setlength{\itemsep}{0pt}
+\item Identify the sensor and calibrate it statically (volts against millimetres) at several operating points, or
+      replace it with an accelerometer or a displacement sensor updating at 1~kHz or faster.
+\item Record a reference channel synchronously: coil current or force, and table acceleration. This gives the level,
+      the transmissibility and the phase.
+\item Excite horizontally and cover $\Omega = 0.6$--$1.6$ with a fine grid around $\Omega = 1$.
+\item Mount the sphere on a lightly damped host (damping ratio below 1\,\%) tuned near $f_1$, and measure the damping of
+      its free decay with and without water. A ring-down on the shaker table itself is too short to be useful.
+\item Fill the sphere in place without remounting, interleave dry, half and full within one session, and repeat each
+      condition at least three times with remounting.
+\item Add an equal-mass solid control (frozen or gelled water) to separate mass loading from sloshing.
+\item Stay in the linear regime (below about 100~mV with the present sensor), and let the sensor warm up.
+\item Record the shell mass, wall thickness, fill mass, water temperature, excitation direction and mounting.
+\end{enumerate}
+
+% ---------------------------------------------------------------------------
+\section{Conclusions}
+
+\begin{enumerate}\setlength{\itemsep}{0pt}
+\item The displacement sensor is a sample-and-hold device with an update rate of << F.fu|n(2) >>~Hz. Only the
+      drive-frequency amplitude below about << F.res_fmax|n(0) >>~Hz is a reliable observable.
+\item At the sensor's sampling instants the response is sinusoidal at the drive frequency to << (F.fund_med * 100)|n(1) >>\,\%
+      of the variance. The waveform distortion in the acquisition stream is an instrument artefact, not a signature of
+      energy dissipation.
+\item The response saturates with amplitude (1 : << F.r2|n(1) >> : << F.r4|n(1) >> for settings of 1 : 2 : 4~A), equally for
+      dry and water-filled spheres.
+\item No difference between half-filled and full spheres is detected (<< F.hf[2]|pct >> to << F.hf[0]|pct >> on average,
+      depending on the assumed gain law).
+\item The dry-to-wet comparison is confounded by set-up and by the unknown sensor gain. The estimated change runs from
+      << F.wd_p0[0]|pct >> to << F.wd_p2[1]|pct >>, and a control sphere with a negligible amount of water changes by
+      << (-F.ctrl_change[1])|n(1) >>--<< (-F.ctrl_change[0])|n(1) >>\,\%. Neither the size nor the sign of a water effect is
+      established.
+\item No damping can be derived, and none was to be expected: the drive frequencies were far above the sloshing
+      resonance. Section~\ref{sec:discussion} specifies an experiment that would measure it.
+\end{enumerate}
+
+\section*{Data and code availability}
+
+The raw recordings, the analysis library (\texttt{wsd.py}), the notebook that produces every figure and table
+(\texttt{Paper\_Analysis.ipynb}) and the script that generates this manuscript from them (\texttt{make\_paper.py}) are in
+the project repository. All numbers in the text are computed from the recordings at build time.
+
+\section*{Use of AI tools}
+
+The re-analysis code and the draft of this manuscript were produced with an AI coding assistant (Claude, Anthropic)
+working from the authors' recordings, and the draft was revised after three AI-generated referee reports.
+\todo{authors to confirm that they have checked the analysis and the text}
+
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+\appendix
+\renewcommand{\thefigure}{A\arabic{figure}}\setcounter{figure}{0}
+\renewcommand{\thetable}{A\arabic{table}}\setcounter{table}{0}
+\section{Recording timeline and flagged recordings}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.95\linewidth]{fig1_timeline}
+\caption{Start time and nominal frequency of every recording, by sphere size. Colour: fill state. Symbol: pass
+(level). Crosses: excluded.}
+\label{fig:timeline}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering
+\caption{Recordings excluded from, or flagged in, the analysis.}
+\label{tab:flagged}
+\footnotesize
+\begin{tabular}{rlrll p{0.33\linewidth} l}
+\toprule
+$D$ (mm) & fill & $f$ (Hz) & level & folder & reason & action \\
+\midrule
+<< tab_flagged >>
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}
