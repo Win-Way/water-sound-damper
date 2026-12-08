@@ -1,37 +1,39 @@
 # Critical Insights for AI Assistants: Water-in-Ball Analysis
 
-## 🚨 PARADIGM SHIFT: Mechanical Coupling Constraint
+## 🚨 CHECK THE MEASUREMENT CHAIN FIRST
 
-**CRITICAL INSIGHT**: In mechanically coupled systems, the driven component MUST follow the driving frequency. Energy dissipation manifests as waveform distortion, NOT frequency changes.
+**CRITICAL INSIGHT**: The displacement sensor in this experiment updates only about 60 times a second (60.57 Hz). The 1 kHz recording is a staircase. Waveform distortion and extra frequencies in the 1 kHz stream come from the sensor, NOT from the water.
+
+An earlier version of this file said that energy dissipation shows up as waveform distortion. That was wrong for these data: the re-analysis in `paper_analysis/` and three independent reviews showed the distortion is an instrument artefact.
 
 ### Application Rule:
-- **Before analyzing frequency changes**: Check if system is mechanically coupled
-- **Look for waveform distortion**: This reveals energy dissipation mechanisms
-- **Focus on cycle-by-cycle analysis**: Not overall system behavior
+- **Before interpreting a waveform or spectrum**: check how often the sensor value really changes (look for runs of repeated samples)
+- **The only reliable observable** is the amplitude at the known drive frequency, below about 24 Hz, computed at the sensor's own sample instants (`paper_analysis/wsd.py`)
+- **40 Hz runs are aliased** to about 20.6 Hz; 30 Hz runs sit on the sensor's Nyquist limit
+- **Do not fit harmonic, sub-harmonic or multi-component models** to the 1 kHz stream
 
 ### Example:
 ```
-Shaker (16Hz) → Ball (MUST be 16Hz) → Water (creates additional frequencies)
-Energy loss = Waveform distortion, not frequency deviation
+Shaker (16 Hz) -> Ball (16 Hz) -> sensor (one new value every 16.5 ms) -> DAQ (1000 samples/s)
+Extra lines at 60.57 +/- 16 Hz = sensor staircase, not water sloshing
 ```
 
-## 🔬 MULTI-COMPONENT THINKING
+## 🔬 KNOW WHAT THE DATA CAN SUPPORT
 
-**CRITICAL INSIGHT**: Complex systems require multi-component analysis. Single-frequency models are inadequate for fluid-structure interaction.
+**CRITICAL INSIGHT**: This data set cannot give a damping ratio, an energy-loss percentage, or even the sign of the water effect. Do not report any of them.
+
+### Why:
+- **No calibration**: amplitudes are in sensor volts, and the sensor gain changes with its operating point (mean voltage)
+- **Dry and wet runs were recorded in different set-ups**, dry always first, with no repeats. A sphere holding 0.3 g of water changes by 7-10 % between sessions on its own
+- **The independent unit is the sphere (6)**, not the recording (311). Intervals must be computed over spheres
+- **No force or phase channel, no free decay**: dissipation cannot be computed
+- **Every drive frequency was 1.6-14 times the sloshing frequency**: a liquid damper only works near that resonance
+- **The 4 A pass is saturated**: compare fill states at equal drive level
 
 ### Application Rule:
-- **Start with simple models**: Establish baseline
-- **Add complexity when simple models fail**: Don't force inadequate models
-- **Provide physical interpretation**: Every mathematical component needs physical meaning
-
-### Implementation:
-```python
-# BAD: Oversimplified
-model = A * sin(omega * t + phi)
-
-# GOOD: Multi-component with physical meaning
-model = Shaker_Drive + Water_Sloshing + Friction_Effects
-```
+- **Compare fill states by matched ratios** (same sphere, frequency and level), for several assumed gain laws
+- **Half vs full** (recorded minutes apart) is the only clean comparison
+- **State what is not known** instead of fitting a model to fill the gap
 
 ## 📊 REAL DATA ALWAYS
 
@@ -129,13 +131,13 @@ Observation → Hypothesis → Prediction → Test → Results → Conclusion
 
 ## 🚫 COMMON PITFALLS TO AVOID
 
-### 1. Over-Simplification
-- **Problem**: Single-frequency models for complex systems
-- **Solution**: Multi-component analysis with physical interpretation
+### 1. Trusting the Raw Waveform
+- **Problem**: Reading the staircase of a slow sensor as distortion, harmonics or sloshing
+- **Solution**: Characterise the sensor first; use only the drive-frequency amplitude
 
-### 2. Ignoring Physical Constraints
-- **Problem**: Analyzing frequency changes in mechanically coupled systems
-- **Solution**: Focus on waveform distortion and energy dissipation
+### 2. Claiming More Than the Design Allows
+- **Problem**: Damping or "energy loss" figures from uncalibrated, unrepeated runs in different set-ups
+- **Solution**: Matched ratios, intervals over spheres, and a plain statement of what cannot be concluded
 
 ### 3. Using Mock Data
 - **Problem**: Testing with synthetic signals
